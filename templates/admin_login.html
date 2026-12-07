@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | LifeLink</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body class="auth-page">
+
+    <div class="auth-container">
+
+        <!-- LEFT IMAGE SECTION -->
+        <div class="auth-left">
+
+            <div class="brand-logo">🩸</div>
+
+            <span class="welcome-tag">LIFELINK ADMINISTRATION</span>
+
+            <h1>Behind Every Life Saved,</h1>
+
+            <h2>There Is a Dedicated Team.</h2>
+
+            <p>
+                Welcome to the LifeLink administration portal.
+                Manage blood requests, monitor donor activities
+                and help connect people in need with those
+                willing to save lives.
+            </p>
+
+            <div class="auth-highlight">
+                "Great things are done by a series of small
+                acts brought together."
+            </div>
+
+        </div>
+
+
+        <!-- RIGHT ADMIN LOGIN SECTION -->
+        <div class="auth-right">
+
+            <div class="login-brand">
+                🩸 <span>LifeLink</span>
+            </div>
+
+            <div class="auth-heading">
+
+                <span class="welcome-tag">ADMINISTRATOR ACCESS</span>
+
+                <h2>Welcome, Admin!</h2>
+
+                <p>
+                    Sign in to access your administration dashboard.
+                </p>
+
+            </div>
+
+            <form method="POST" action="/admin-login">
+
+                <label for="username">Admin Username</label>
+
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Enter your admin username"
+                    required
+                >
+
+                <label for="admin-password">Password</label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        type="password"
+                        id="admin-password"
+                        name="password"
+                        placeholder="Enter your password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="toggle-password"
+                        onclick="toggleAdminPassword()">
+                        Show
+                    </button>
+
+                </div>
+
+                <button type="submit" class="auth-submit">
+                    Admin Login →
+                </button>
+
+            </form>
+
+            <div class="auth-divider">
+                <span>SECURE ADMIN ACCESS</span>
+            </div>
+
+            <a href="/" class="auth-home">
+                ← Back to Home
+            </a>
+
+        </div>
+
+    </div>
+
+    <script>
+        function toggleAdminPassword() {
+
+            const password = document.getElementById("admin-password");
+            const button = document.querySelector(".toggle-password");
+
+            if (password.type === "password") {
+                password.type = "text";
+                button.textContent = "Hide";
+            } else {
+                password.type = "password";
+                button.textContent = "Show";
+            }
+
+        }
+    </script>
+
+</body>
+</html>

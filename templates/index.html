@@ -1,0 +1,575 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeLink | Every Drop Saves a Life</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #fffafa;
+            color: #292929;
+            line-height: 1.6;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 7%;
+            background: #8b0000;
+            color: white;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 27px;
+            color: white;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .nav-links a:hover {
+            color: #ffd6d6;
+        }
+
+        .hero {
+            min-height: 570px;
+            display: flex;
+            align-items: center;
+            padding: 70px 8%;
+            color: white;
+            background:
+                linear-gradient(90deg, rgba(45, 0, 0, 0.88), rgba(80, 0, 0, 0.45)),
+                url("https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&w=1800&q=85");
+            background-size: cover;
+            background-position: center;
+        }
+
+        .hero-content {
+            max-width: 650px;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.17);
+            padding: 8px 17px;
+            border-radius: 25px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .hero h1 {
+            font-size: clamp(42px, 6vw, 68px);
+            line-height: 1.12;
+            margin-bottom: 22px;
+        }
+
+        .hero p {
+            font-size: 18px;
+            max-width: 560px;
+            margin-bottom: 30px;
+            color: #fff0f0;
+        }
+
+        .main-btn, .secondary-btn {
+            display: inline-block;
+            padding: 13px 25px;
+            margin: 5px 8px 5px 0;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .main-btn {
+            background: white;
+            color: #8b0000;
+        }
+
+        .secondary-btn {
+            border: 2px solid white;
+            color: white;
+        }
+
+        .main-btn:hover {
+            background: #ffe2e2;
+        }
+
+        .secondary-btn:hover {
+            background: white;
+            color: #8b0000;
+        }
+
+        .section {
+            padding: 75px 8%;
+            text-align: center;
+        }
+
+        .section-heading {
+            color: #8b0000;
+            font-size: 34px;
+            margin-bottom: 12px;
+        }
+
+        .section-intro {
+            max-width: 750px;
+            margin: 0 auto 40px;
+            color: #666;
+        }
+
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 45px;
+            text-align: left;
+        }
+
+        .about-content img {
+            width: 100%;
+            height: 330px;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+
+        .about-content h3 {
+            color: #8b0000;
+            font-size: 25px;
+            margin-bottom: 15px;
+        }
+
+        .about-content p {
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .info-strip {
+            background: #8b0000;
+            color: white;
+            padding: 38px 8%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            text-align: center;
+        }
+
+        .info-strip h3 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .info-strip p {
+            color: #ffe1e1;
+            font-size: 14px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-top: 35px;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 30px 24px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.07);
+            border-bottom: 4px solid #b22222;
+            text-align: center;
+        }
+
+        .feature-icon {
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        .feature-card h3 {
+            color: #8b0000;
+            margin-bottom: 12px;
+        }
+
+        .feature-card p {
+            color: #666;
+            font-size: 15px;
+        }
+
+        .why-section {
+            background: #fff0f0;
+        }
+
+        .why-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
+
+        .why-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .why-card h3 {
+            color: #8b0000;
+            margin-bottom: 10px;
+        }
+
+        .why-card p {
+            color: #666;
+            font-size: 15px;
+        }
+
+        .blood-groups {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .blood-group {
+            width: 75px;
+            height: 75px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            background: #8b0000;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(139,0,0,0.2);
+        }
+
+        .emergency {
+            padding: 65px 8%;
+            text-align: center;
+            background:
+                linear-gradient(rgba(70,0,0,0.88), rgba(70,0,0,0.88)),
+                url("https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1600&q=85");
+            background-size: cover;
+            background-position: center;
+            color: white;
+        }
+
+        .emergency h2 {
+            font-size: 35px;
+            margin-bottom: 12px;
+        }
+
+        .emergency p {
+            margin-bottom: 25px;
+            color: #ffe8e8;
+        }
+
+        .emergency a {
+            display: inline-block;
+            background: white;
+            color: #8b0000;
+            text-decoration: none;
+            padding: 13px 25px;
+            border-radius: 6px;
+            font-weight: bold;
+            margin: 5px;
+        }
+
+        .emergency a:hover {
+            background: #ffe2e2;
+        }
+
+        footer {
+            background: #292020;
+            color: white;
+            text-align: center;
+            padding: 28px 15px;
+        }
+
+        footer p {
+            margin: 5px;
+            color: #e6dada;
+            font-size: 14px;
+        }
+
+        @media (max-width: 850px) {
+            .about-content {
+                grid-template-columns: 1fr;
+            }
+
+            .features, .why-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .navbar {
+                justify-content: center;
+                text-align: center;
+            }
+
+            .nav-links {
+                justify-content: center;
+                gap: 12px;
+            }
+
+            .hero {
+                min-height: 500px;
+                padding: 55px 7%;
+            }
+
+            .hero p {
+                font-size: 16px;
+            }
+
+            .features, .why-grid, .info-strip {
+                grid-template-columns: 1fr;
+            }
+
+            .section {
+                padding: 55px 7%;
+            }
+
+            .section-heading {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav class="navbar">
+            <h2 class="logo">LifeLink 🩸</h2>
+
+            <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="/#about">About</a>
+                <a href="/find-donors">Find Donors</a>
+                <a href="/register">Register</a>
+                <a href="/login">Login</a>
+                <a href="/request-blood">Request Blood</a>
+                <a href="/admin-login">Admin</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <span class="hero-tag">A small act. A life-changing impact.</span>
+
+            <h1>Donate Blood.<br>Save Lives.</h1>
+
+            <p>
+                Your one donation can make a world of difference.
+                Join LifeLink and connect with voluntary blood donors
+                to help people when they need it most.
+            </p>
+
+            <a href="/register" class="main-btn">Become a Donor</a>
+            <a href="/find-donors" class="secondary-btn">Find Blood Donors</a>
+        </div>
+    </section>
+
+    <!-- About -->
+    <section class="section" id="about">
+        <h2 class="section-heading">About LifeLink</h2>
+        <p class="section-intro">
+            Bringing people together through the power of voluntary blood donation.
+        </p>
+
+        <div class="about-content">
+            <img
+                src="https://images.unsplash.com/photo-1615461066841-6116e61058f4?auto=format&fit=crop&w=1000&q=85"
+                alt="Blood donation and healthcare"
+            >
+
+            <div>
+                <h3>Connecting Donors With Those in Need</h3>
+
+                <p>
+                    LifeLink is a community-based blood donor registry
+                    designed to make it easier for people to find potential
+                    blood donors during emergencies.
+                </p>
+
+                <p>
+                    Donors can register their details, while people searching
+                    for blood can look for potential donors using blood group
+                    and location.
+                </p>
+
+                <p>
+                    Our goal is to encourage voluntary blood donation,
+                    improve community awareness and make the process of
+                    finding potential donors simpler.
+                </p>
+
+                <a href="/register" class="main-btn">Join Our Community</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key information -->
+    <section class="info-strip">
+        <div>
+            <h3>8 Blood Groups</h3>
+            <p>Explore the common ABO and Rh blood groups</p>
+        </div>
+
+        <div>
+            <h3>Community Support</h3>
+            <p>Bring donors and people seeking blood closer</p>
+        </div>
+
+        <div>
+            <h3>Every Drop Matters</h3>
+            <p>Promote the importance of voluntary donation</p>
+        </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="how">
+        <h2 class="section-heading">How LifeLink Works</h2>
+        <p class="section-intro">
+            Three simple steps to become part of a life-saving community.
+        </p>
+
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">📝</div>
+                <h3>01. Register</h3>
+                <p>
+                    Create your donor account by entering your basic details,
+                    blood group and location.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔍</div>
+                <h3>02. Find Donors</h3>
+                <p>
+                    Search for potential donors based on the required
+                    blood group and location.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">❤️</div>
+                <h3>03. Make a Difference</h3>
+                <p>
+                    Reach out to potential donors and coordinate
+                    with them when blood is needed.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why donate -->
+    <section class="section why-section">
+        <h2 class="section-heading">Why Donate Blood?</h2>
+        <p class="section-intro">
+            Blood donation is an important act of care that supports
+            patients who need transfusions.
+        </p>
+
+        <div class="why-grid">
+            <div class="why-card">
+                <h3>❤️ Help Save Lives</h3>
+                <p>
+                    Donated blood can support patients undergoing
+                    surgeries, medical treatments and emergency care.
+                </p>
+            </div>
+
+            <div class="why-card">
+                <h3>🤝 Support Your Community</h3>
+                <p>
+                    Voluntary donation helps strengthen the availability
+                    of blood for people who need it.
+                </p>
+            </div>
+
+            <div class="why-card">
+                <h3>🌍 Spread Awareness</h3>
+                <p>
+                    Encourage friends and family to understand the
+                    importance of safe and voluntary blood donation.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Blood groups -->
+    <section class="section">
+        <h2 class="section-heading">Know Your Blood Group</h2>
+        <p class="section-intro">
+            The eight commonly recognised ABO and Rh blood groups are:
+        </p>
+
+        <div class="blood-groups">
+            <div class="blood-group">A+</div>
+            <div class="blood-group">A-</div>
+            <div class="blood-group">B+</div>
+            <div class="blood-group">B-</div>
+            <div class="blood-group">O+</div>
+            <div class="blood-group">O-</div>
+            <div class="blood-group">AB+</div>
+            <div class="blood-group">AB-</div>
+        </div>
+    </section>
+
+    <!-- Emergency -->
+    <section class="emergency" id="contact">
+        <h2>Someone Needs Blood?</h2>
+
+        <p>
+            Submit a blood request or search for potential donors
+            through the LifeLink community.
+        </p>
+
+        <a href="/request-blood">Request Blood</a>
+        <a href="/find-donors">Find Donors</a>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <h3>LifeLink 🩸</h3>
+        <p>Connecting Hearts. Sharing Hope. Saving Lives.</p>
+        <p>© 2026 LifeLink | Community Blood Donor Registry</p>
+        <p>For emergencies, contact a hospital or authorised blood bank.</p>
+        <p><a href="/admin-login" style="color:#ffcaca;">Admin Login</a></p>
+    </footer>
+
+</body>
+</html>

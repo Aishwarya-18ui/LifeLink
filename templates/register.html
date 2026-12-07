@@ -1,0 +1,390 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | LifeLink</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff5f5;
+            color: #292929;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            background: #8b0000;
+            color: white;
+            padding: 18px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .topbar h2 {
+            font-size: 26px;
+        }
+
+        .topbar a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .page-container {
+            max-width: 1100px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .registration-layout {
+            display: grid;
+            grid-template-columns: 0.85fr 1.15fr;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 35px rgba(80, 0, 0, 0.10);
+        }
+
+        .welcome-panel {
+            background:
+                linear-gradient(rgba(80, 0, 0, 0.82), rgba(80, 0, 0, 0.82)),
+                url("https://images.unsplash.com/photo-1615461066841-6116e61058f4?auto=format&fit=crop&w=1000&q=85");
+
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 55px 35px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .welcome-panel .tag {
+            background: rgba(255,255,255,0.17);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: inline-block;
+            width: fit-content;
+            margin-bottom: 25px;
+        }
+
+        .welcome-panel h1 {
+            font-size: 39px;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
+
+        .welcome-panel p {
+            color: #ffe8e8;
+            line-height: 1.8;
+            margin-bottom: 25px;
+        }
+
+        .welcome-panel .message {
+            border-left: 3px solid white;
+            padding-left: 15px;
+            font-style: italic;
+            font-size: 15px;
+        }
+
+        .form-panel {
+            padding: 40px;
+        }
+
+        .form-heading {
+            margin-bottom: 28px;
+        }
+
+        .form-heading h2 {
+            color: #8b0000;
+            font-size: 29px;
+            margin-bottom: 8px;
+        }
+
+        .form-heading p {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #444;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #ded4d4;
+            border-radius: 7px;
+            background: #fffdfd;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #a00000;
+            box-shadow: 0 0 0 3px rgba(160, 0, 0, 0.08);
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 25px;
+            padding: 15px;
+            background: #8b0000;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .submit-btn:hover {
+            background: #650000;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .login-link a {
+            color: #8b0000;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        .back-link {
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .back-link a {
+            color: #777;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        @media (max-width: 800px) {
+            .registration-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome-panel {
+                padding: 35px 28px;
+            }
+
+            .welcome-panel h1 {
+                font-size: 32px;
+            }
+
+            .form-panel {
+                padding: 30px 22px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full-width {
+                grid-column: auto;
+            }
+
+            .topbar {
+                padding: 16px 20px;
+            }
+
+            .page-container {
+                margin: 25px auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="topbar">
+        <h2>LifeLink 🩸</h2>
+        <a href="/">Home</a>
+    </header>
+
+    <!-- Registration Page -->
+    <main class="page-container">
+
+        <div class="registration-layout">
+
+            <!-- Left Welcome Panel -->
+            <section class="welcome-panel">
+
+                <span class="tag">BECOME A LIFE SAVER</span>
+
+                <h1>Be Someone's Reason to Live.</h1>
+
+                <p>
+                    Join the LifeLink community and become a voluntary
+                    blood donor. Your willingness to donate can make
+                    a meaningful difference in someone's life.
+                </p>
+
+                <div class="message">
+                    "A single act of kindness can save a life.
+                    Be the reason someone gets another chance."
+                </div>
+
+            </section>
+
+            <!-- Right Registration Form -->
+            <section class="form-panel">
+
+                <div class="form-heading">
+                    <h2>Create Your Account</h2>
+                    <p>Enter your details to register as a blood donor.</p>
+                </div>
+
+                <form method="POST" action="/register">
+
+                    <div class="form-grid">
+
+                        <div class="form-group full-width">
+                            <label>Full Name</label>
+                            <input
+                                type="text"
+                                name="full_name"
+                                placeholder="Enter your full name"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label>Age</label>
+                            <input
+                                type="number"
+                                name="age"
+                                placeholder="Enter your age"
+                                min="18"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label>Blood Group</label>
+                            <select name="blood_group" required>
+                                <option value="">Select Blood Group</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Location</label>
+                            <input
+                                type="text"
+                                name="location"
+                                placeholder="Enter your city or area"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Phone Number</label>
+                            <input
+                                type="tel"
+                                name="phone"
+                                placeholder="Enter your phone number"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Email Address</label>
+                            <input
+                                type="email"
+                                name="email"
+                                placeholder="Enter your email address"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Password</label>
+                            <input
+                                type="password"
+                                name="password"
+                                placeholder="Create a password"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        Register as Donor ❤️
+                    </button>
+
+                </form>
+
+                <div class="login-link">
+                    Already have an account?
+                    <a href="/login">Login here</a>
+                </div>
+
+                <div class="back-link">
+                    <a href="/">← Back to Home</a>
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

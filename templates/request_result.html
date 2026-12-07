@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Request Result | LifeLink</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .result-card {
+            background: white;
+            width: 90%;
+            max-width: 550px;
+            padding: 35px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 30px rgba(80,0,0,.1);
+        }
+
+        h1 { color: #8b0000; }
+
+        .donor {
+            background: #fff1f1;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 22px;
+            background: #8b0000;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="result-card">
+
+    <h1>🩸 LifeLink</h1>
+
+    <h2>Blood Request Submitted!</h2>
+
+    {% if donor %}
+
+        <h3>Potential Donor Found!</h3>
+
+        <div class="donor">
+
+            <p><strong>Donor Name:</strong>
+                {{ donor['full_name'] }}</p>
+
+            <p><strong>Blood Group:</strong>
+                {{ donor['blood_group'] }}</p>
+
+            <p><strong>Location:</strong>
+                {{ donor['location'] }}</p>
+
+            <p><strong>Status:</strong>
+                Awaiting Admin Approval
+            </p>
+
+        </div>
+
+        <p>
+            Your request has been matched with a
+            potential compatible donor.
+            The administrator must review the match.
+        </p>
+
+    {% else %}
+
+        <h3>No Matching Donor Found</h3>
+
+        <p>
+            Your request has been saved.
+            The administrator can review it
+            and help find a suitable donor.
+        </p>
+
+    {% endif %}
+
+    <a href="/" class="btn">Back to Home</a>
+
+</div>
+
+</body>
+</html>

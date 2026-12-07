@@ -1,0 +1,534 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | LifeLink</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #fff5f5;
+            color: #292929;
+        }
+
+        header {
+            background: #a80000;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h2 {
+            font-size: 25px;
+        }
+
+        .logout {
+            background: white;
+            color: #a80000;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 7px;
+            font-weight: bold;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1400px;
+            margin: 30px auto;
+        }
+
+        .page-heading {
+            color: #980000;
+            font-size: 30px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 35px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            border-left: 5px solid #b51f1f;
+            box-shadow: 0 5px 18px rgba(0,0,0,0.08);
+        }
+
+        .stat-card p {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card h2 {
+            color: #990000;
+            font-size: 30px;
+        }
+
+        .section-heading {
+            color: #990000;
+            font-size: 24px;
+            margin-bottom: 18px;
+        }
+
+        .request-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 22px;
+        }
+
+        .request-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 5px 18px rgba(0,0,0,0.09);
+            min-width: 0;
+        }
+
+        .request-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .patient-name {
+            color: #970000;
+            font-size: 21px;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .status-accepted {
+            background: #d9f3df;
+            color: #18753b;
+        }
+
+        .status-rejected {
+            background: #ffe0e0;
+            color: #a00000;
+        }
+
+        .status-pending {
+            background: #fff0cc;
+            color: #926000;
+        }
+
+        .status-unmatched {
+            background: #eeeeee;
+            color: #555;
+        }
+
+        .details p {
+            margin: 12px 0;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .details strong {
+            color: #333;
+        }
+
+        .donor-box {
+            background: #fff0f0;
+            border: 1px solid #f1d0d0;
+            border-radius: 11px;
+            padding: 17px;
+            margin-top: 20px;
+        }
+
+        .donor-box h3 {
+            color: #970000;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .donor-box p {
+            margin: 9px 0;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .no-donor {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 11px;
+            padding: 16px;
+            margin-top: 20px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .actions form {
+            flex: 1;
+        }
+
+        .actions button {
+            width: 100%;
+            border: none;
+            padding: 12px;
+            border-radius: 7px;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .accept {
+            background: #16833b;
+        }
+
+        .reject {
+            background: #bd2020;
+        }
+
+        .accept:hover {
+            background: #10652d;
+        }
+
+        .reject:hover {
+            background: #970000;
+        }
+
+        .history-message {
+            color: #777;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+
+        .empty-state {
+            background: white;
+            padding: 35px;
+            text-align: center;
+            border-radius: 12px;
+            color: #777;
+            box-shadow: 0 5px 18px rgba(0,0,0,0.06);
+        }
+
+        @media (max-width: 900px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .container {
+                width: 92%;
+                margin: 22px auto;
+            }
+
+            .page-heading {
+                font-size: 25px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+
+            .stat-card {
+                padding: 16px;
+            }
+
+            .stat-card h2 {
+                font-size: 25px;
+            }
+
+            .request-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .request-card {
+                padding: 19px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>🩸 LifeLink | Admin Panel</h2>
+    <a href="{{ url_for('admin_logout') }}" class="logout">
+        Logout
+    </a>
+</header>
+
+<div class="container">
+
+    <h1 class="page-heading">Admin Dashboard</h1>
+
+    <p class="subtitle">
+        Manage emergency blood requests and automatically matched donors.
+    </p>
+
+    <!-- STATISTICS -->
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>Total Requests</p>
+            <h2>{{ total_requests }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Pending Approval</p>
+            <h2>{{ pending_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Accepted Requests</p>
+            <h2>{{ accepted_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Rejected Requests</p>
+            <h2>{{ rejected_count }}</h2>
+        </div>
+
+    </div>
+
+    <h2 class="section-heading">
+        Emergency Blood Requests 🩸
+    </h2>
+
+    {% if requests %}
+
+        <div class="request-grid">
+
+            {% for req in requests %}
+
+                {% set status = (req['status'] or 'Pending')|lower|trim %}
+
+                <div class="request-card">
+
+                    <div class="request-top">
+
+                        <h3 class="patient-name">
+                            {{ req['patient_name'] }}
+                        </h3>
+
+                        {% if status.startswith('accepted') %}
+
+                            <span class="status status-accepted">
+                                Accepted
+                            </span>
+
+                        {% elif status == 'rejected' %}
+
+                            <span class="status status-rejected">
+                                Rejected
+                            </span>
+
+                        {% elif status in ['pending', 'open', 'pending admin approval'] %}
+
+                            <span class="status status-pending">
+                                Pending Approval
+                            </span>
+
+                        {% else %}
+
+                            <span class="status status-unmatched">
+                                {{ req['status'] or 'No Matching Donor' }}
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="details">
+
+                        <p>
+                            <strong>Blood Required:</strong>
+                            {{ req['blood_group'] }}
+                        </p>
+
+                        <p>
+                            <strong>Hospital:</strong>
+                            {{ req['hospital'] }}
+                        </p>
+
+                        <p>
+                            <strong>Location:</strong>
+                            {{ req['location'] }}
+                        </p>
+
+                        <p>
+                            <strong>Patient Contact:</strong>
+                            {{ req['phone'] }}
+                        </p>
+
+                        <p>
+                            <strong>Request ID:</strong>
+                            #{{ req['id'] }}
+                        </p>
+
+                    </div>
+
+                    {% if req['donor_name'] %}
+
+                        <div class="donor-box">
+
+                            <h3>🩸 Assigned Donor</h3>
+
+                            <p>
+                                <strong>Name:</strong>
+                                {{ req['donor_name'] }}
+                            </p>
+
+                            <p>
+                                <strong>Blood Group:</strong>
+                                {{ req['donor_blood_group'] }}
+                            </p>
+
+                            <p>
+                                <strong>Location:</strong>
+                                {{ req['donor_location'] }}
+                            </p>
+
+                            <p>
+                                <strong>Contact:</strong>
+                                {{ req['donor_phone'] }}
+                            </p>
+
+                            <p>
+                                <strong>Email:</strong>
+                                {{ req['donor_email'] }}
+                            </p>
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="no-donor">
+
+                            <strong>Assigned Donor:</strong>
+                            No matching donor is currently assigned.
+
+                            <p>
+                                This request remains recorded in the system.
+                                It has not been deleted.
+                            </p>
+
+                        </div>
+
+                    {% endif %}
+
+                    {% if req['donor_name'] and status in ['pending', 'open', 'pending admin approval'] %}
+
+                        <div class="actions">
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('admin_accept', request_id=req['id']) }}"
+                                onsubmit="return confirm('Accept this blood request?');"
+                            >
+                                <button type="submit" class="accept">
+                                    Accept
+                                </button>
+                            </form>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('admin_reject', request_id=req['id']) }}"
+                                onsubmit="return confirm('Reject this blood request?');"
+                            >
+                                <button type="submit" class="reject">
+                                    Reject
+                                </button>
+                            </form>
+
+                        </div>
+
+                    {% elif status == 'rejected' %}
+
+                        <p class="history-message">
+                            This request was rejected. The historical donor
+                            assignment, if any, is retained.
+                        </p>
+
+                    {% elif status.startswith('accepted') %}
+
+                        <p class="history-message">
+                            This request has already been accepted.
+                        </p>
+
+                    {% elif not req['donor_name'] %}
+
+                        <p class="history-message">
+                            No Accept or Reject action is available because
+                            this request has no valid matched donor.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-state">
+            <h3>No blood requests yet.</h3>
+            <p>New requests will appear here when submitted.</p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

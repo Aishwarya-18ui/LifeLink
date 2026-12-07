@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | LifeLink</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body class="auth-page">
+
+    <div class="auth-container">
+
+        <!-- LEFT IMAGE SECTION -->
+        <div class="auth-left">
+
+            <div class="brand-logo">🩸</div>
+
+            <span class="login-tag">WELCOME BACK, LIFE SAVER</span>
+
+            <h1>Every Life Matters.</h1>
+
+            <h2>Your Journey Continues.</h2>
+
+            <p>
+                Your kindness has the power to make a difference.
+                Log in to LifeLink and stay connected with a
+                community dedicated to saving lives.
+            </p>
+
+            <div class="auth-highlight">
+                "The gift of blood is the gift of life.
+                Thank you for being someone's hope."
+            </div>
+
+        </div>
+
+
+        <!-- RIGHT LOGIN SECTION -->
+        <div class="auth-right">
+
+            <div class="login-brand">
+                🩸 <span>LifeLink</span>
+            </div>
+
+            <div class="auth-heading">
+
+                <span class="welcome-tag">ACCOUNT LOGIN</span>
+
+                <h2>Welcome Back!</h2>
+
+                <p>
+                    Log in to your LifeLink account
+                    and continue making a difference.
+                </p>
+
+            </div>
+
+            <form method="POST" action="/login">
+
+                <label for="email">Email Address</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email address"
+                    required
+                >
+
+                <label for="password">Password</label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="toggle-password"
+                        onclick="togglePassword()">
+                        Show
+                    </button>
+
+                </div>
+
+                <button type="submit" class="auth-submit">
+                    Login to LifeLink →
+                </button>
+
+            </form>
+
+            <div class="auth-divider">
+                <span>NEW TO LIFELINK?</span>
+            </div>
+
+            <p class="auth-register">
+                Don't have an account?
+                <a href="/register">Create Account</a>
+            </p>
+
+            <a href="/" class="auth-home">
+                ← Back to Home
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <script>
+        function togglePassword() {
+
+            const password = document.getElementById("password");
+            const button = document.querySelector(".toggle-password");
+
+            if (password.type === "password") {
+                password.type = "text";
+                button.textContent = "Hide";
+            } else {
+                password.type = "password";
+                button.textContent = "Show";
+            }
+
+        }
+    </script>
+
+</body>
+</html>

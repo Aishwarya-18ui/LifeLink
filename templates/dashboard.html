@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donor Dashboard - LifeLink</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff5f5;
+            color: #292929;
+        }
+
+        .topbar {
+            background: #8b0000;
+            color: white;
+            padding: 18px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .topbar h2 {
+            margin: 0;
+        }
+
+        .topbar a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .dashboard {
+            max-width: 1000px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .welcome-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: white;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(80, 0, 0, 0.09);
+        }
+
+        .dashboard-photo {
+            background:
+                linear-gradient(rgba(80, 0, 0, 0.35), rgba(80, 0, 0, 0.35)),
+                url("https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=1000&q=85");
+            background-size: cover;
+            background-position: center;
+            min-height: 380px;
+        }
+
+        .dashboard-content {
+            padding: 40px;
+        }
+
+        .dashboard-content h1 {
+            color: #8b0000;
+            font-size: 29px;
+            margin-top: 0;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .thank-you {
+            background: #fff1f1;
+            padding: 15px;
+            border-radius: 8px;
+            color: #8b0000;
+            margin-bottom: 22px;
+        }
+
+        .profile-card {
+            border: 1px solid #f0dada;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .profile-card h3 {
+            color: #8b0000;
+            margin-top: 0;
+            margin-bottom: 18px;
+        }
+
+        .profile-card p {
+            font-size: 14px;
+            margin: 13px 0;
+            color: #555;
+        }
+
+        .buttons {
+            margin-top: 25px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .main-btn, .secondary-btn {
+            padding: 12px 23px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .main-btn {
+            background: #8b0000;
+            color: white;
+        }
+
+        .secondary-btn {
+            border: 1px solid #8b0000;
+            color: #8b0000;
+        }
+
+        @media (max-width: 700px) {
+            .welcome-card {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-photo {
+                min-height: 240px;
+            }
+
+            .dashboard-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="topbar">
+        <h2>LifeLink 🩸</h2>
+        <a href="/">Home</a>
+    </header>
+
+    <main class="dashboard">
+
+        <div class="welcome-card">
+
+            <div class="dashboard-photo"></div>
+
+            <div class="dashboard-content">
+
+                <h1>Welcome to LifeLink 🩸</h1>
+                <p class="subtitle">Your Donor Dashboard</p>
+
+                <div class="thank-you">
+                    <strong>Thank You for Being a Donor!</strong>
+                    <p>Your willingness to donate blood can save lives.</p>
+                </div>
+
+                <div class="profile-card">
+
+                    <h3>Your Profile</h3>
+
+                    <p><strong>Name:</strong> {{ donor['full_name'] }}</p>
+
+                    <p><strong>Age:</strong> {{ donor['age'] }}</p>
+
+                    <p><strong>Blood Group:</strong> {{ donor['blood_group'] }}</p>
+
+                    <p><strong>Location:</strong> {{ donor['location'] }}</p>
+
+                    <p><strong>Email:</strong> {{ donor['email'] }}</p>
+
+                </div>
+
+                <div class="buttons">
+                    <a href="/" class="main-btn">Home</a>
+                    <a href="/logout" class="secondary-btn">Logout</a>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>
