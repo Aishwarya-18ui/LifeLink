@@ -2,4 +2,4 @@ Flask
 Flask-SQLAlchemy
 Flask-Login
 gunicorn
-python-dotnev
+python-dotenv
