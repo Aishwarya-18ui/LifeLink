@@ -873,6 +873,10 @@ def admin_dashboard():
         SELECT COUNT(*) AS total
         FROM blood_requests
     """).fetchone()["total"]
+    total_donors = conn.execute("""
+    SELECT COUNT(*) AS total
+    FROM donors
+""").fetchone()["total"]
 
     pending_count = conn.execute("""
         SELECT COUNT(*) AS total
@@ -914,6 +918,7 @@ def admin_dashboard():
     return render_template(
         "admin_dashboard.html",
         requests=requests,
+        total_donors=total_donors,
         total_requests=total_requests,
         pending_count=pending_count,
         accepted_count=accepted_count,
