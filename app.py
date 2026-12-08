@@ -1,8 +1,11 @@
-
 import os
 import re
 import time
-import sqlite3
+
+import psycopg2
+from psycopg2 import errors
+from psycopg2.extras import RealDictCursor
+from psycopg2.extensions import connection as PgConnection
 
 from flask import (
     Flask, render_template, request,
@@ -35,7 +38,37 @@ app.secret_key = (
     or os.urandom(32)
 )
 
-DB_NAME = os.path.join(BASE_DIR, "lifelink.db")
+DATABASE_URL = os.environ.get("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise RuntimeError(
+        "DATABASE_URL is missing from the .env file!"
+    )
+
+
+# =====================================================
+# POSTGRESQL CONNECTION
+# =====================================================
+
+class DatabaseConnection(PgConnection):
+
+    def execute(self, query, params=None):
+
+        cursor = self.cursor()
+        cursor.execute(query, params or ())
+        return cursor
+
+
+def get_db():
+
+    conn = psycopg2.connect(
+        DATABASE_URL,
+        connection_factory=DatabaseConnection,
+        cursor_factory=RealDictCursor,
+        connect_timeout=15
+    )
+
+    return conn
 
 
 # =====================================================
@@ -68,24 +101,6 @@ PENDING_STATUSES = (
 
 
 # =====================================================
-# DATABASE CONNECTION
-# =====================================================
-
-def get_db():
-
-    conn = sqlite3.connect(
-        DB_NAME,
-        timeout=20
-    )
-
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA busy_timeout = 20000")
-
-    return conn
-
-
-# =====================================================
 # LOCATION NORMALIZATION
 # =====================================================
 
@@ -96,7 +111,6 @@ def normalize_location(location):
     location = re.sub(r"[^a-z0-9\s]", " ", location)
     location = re.sub(r"\s+", " ", location).strip()
 
-    # Common spelling variations
     replacements = {
         "banglore": "bengaluru",
         "bangalore": "bengaluru",
@@ -107,11 +121,10 @@ def normalize_location(location):
 
     words = location.split()
 
-    normalized = []
-    for word in words:
-        normalized.append(replacements.get(word, word))
-
-    return " ".join(normalized)
+    return " ".join(
+        replacements.get(word, word)
+        for word in words
+    )
 
 
 def location_match_score(donor_location, request_location):
@@ -134,12 +147,9 @@ def location_match_score(donor_location, request_location):
     donor_words = set(donor_location.split())
     request_words = set(request_location.split())
 
-    # Shared location terms are a weaker match.
     if donor_words.intersection(request_words):
         return 1
 
-    # Location is a preference, not a hard restriction.
-    # Admin must verify actual distance before approval.
     return 2
 
 
@@ -151,81 +161,81 @@ def init_db():
 
     conn = get_db()
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS donors (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            full_name TEXT NOT NULL,
-            age INTEGER NOT NULL,
-            blood_group TEXT NOT NULL,
-            location TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            email TEXT NOT NULL UNIQUE,
-            password TEXT NOT NULL
-        )
-    """)
+    try:
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS blood_requests (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            patient_name TEXT NOT NULL,
-            blood_group TEXT NOT NULL,
-            hospital TEXT NOT NULL,
-            location TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            status TEXT DEFAULT 'Pending',
-            assigned_donor_id INTEGER,
-            FOREIGN KEY (assigned_donor_id)
-                REFERENCES donors(id)
-        )
-    """)
-
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS login_attempts (
-            email TEXT PRIMARY KEY,
-            attempts INTEGER DEFAULT 0,
-            locked_until REAL DEFAULT 0
-        )
-    """)
-
-    columns = {
-        row["name"]
-        for row in conn.execute(
-            "PRAGMA table_info(blood_requests)"
-        ).fetchall()
-    }
-
-    if "status" not in columns:
         conn.execute("""
-            ALTER TABLE blood_requests
-            ADD COLUMN status TEXT DEFAULT 'Pending'
+            CREATE TABLE IF NOT EXISTS donors (
+                id SERIAL PRIMARY KEY,
+                full_name TEXT NOT NULL,
+                age INTEGER NOT NULL,
+                blood_group TEXT NOT NULL,
+                location TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password TEXT NOT NULL
+            )
         """)
 
-    if "assigned_donor_id" not in columns:
         conn.execute("""
-            ALTER TABLE blood_requests
-            ADD COLUMN assigned_donor_id INTEGER
+            CREATE TABLE IF NOT EXISTS blood_requests (
+                id SERIAL PRIMARY KEY,
+                patient_name TEXT NOT NULL,
+                blood_group TEXT NOT NULL,
+                hospital TEXT NOT NULL,
+                location TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                status TEXT DEFAULT 'Pending',
+                assigned_donor_id INTEGER
+                    REFERENCES donors(id)
+            )
         """)
 
-    conn.execute("""
-        CREATE INDEX IF NOT EXISTS idx_requests_assigned_donor
-        ON blood_requests(assigned_donor_id)
-    """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                email TEXT PRIMARY KEY,
+                attempts INTEGER DEFAULT 0,
+                locked_until DOUBLE PRECISION DEFAULT 0
+            )
+        """)
 
-    conn.execute("""
-        CREATE INDEX IF NOT EXISTS idx_requests_status
-        ON blood_requests(status)
-    """)
+        # Safe migrations for existing PostgreSQL tables.
 
-    conn.commit()
-    conn.close()
+        conn.execute("""
+            ALTER TABLE blood_requests
+            ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'Pending'
+        """)
 
-    # Automatically retry older unmatched requests.
+        conn.execute("""
+            ALTER TABLE blood_requests
+            ADD COLUMN IF NOT EXISTS assigned_donor_id INTEGER
+            REFERENCES donors(id)
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_requests_assigned_donor
+            ON blood_requests(assigned_donor_id)
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_requests_status
+            ON blood_requests(status)
+        """)
+
+        conn.commit()
+
+    except psycopg2.Error:
+
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
     backfill_existing_requests()
 
 
 # =====================================================
-# FIND AN AVAILABLE COMPATIBLE DONOR
-# MUST RUN INSIDE A TRANSACTION
+# FIND AVAILABLE COMPATIBLE DONOR
 # =====================================================
 
 def find_matching_donor_in_transaction(
@@ -233,6 +243,11 @@ def find_matching_donor_in_transaction(
     blood_group,
     location
 ):
+
+    # Serialize donor allocation to prevent double assignment.
+    conn.execute(
+        "SELECT pg_advisory_xact_lock(458701)"
+    )
 
     blood_group = (blood_group or "").strip().upper()
 
@@ -245,11 +260,11 @@ def find_matching_donor_in_transaction(
         return None
 
     group_placeholders = ",".join(
-        ["?"] * len(compatible_groups)
+        ["%s"] * len(compatible_groups)
     )
 
     status_placeholders = ",".join(
-        ["?"] * len(ACTIVE_STATUSES)
+        ["%s"] * len(ACTIVE_STATUSES)
     )
 
     donors = conn.execute(
@@ -282,9 +297,6 @@ def find_matching_donor_in_transaction(
     if not donors:
         return None
 
-    # Prefer a donor in the same or a similar location.
-    # If none exists, a compatible available donor is still
-    # returned for admin review.
     donors = sorted(
         donors,
         key=lambda donor: (
@@ -301,7 +313,6 @@ def find_matching_donor_in_transaction(
 
 # =====================================================
 # RE-MATCH EXISTING REQUESTS
-# DOES NOT DELETE OR OVERWRITE HISTORY
 # =====================================================
 
 def backfill_existing_requests():
@@ -310,7 +321,7 @@ def backfill_existing_requests():
 
     try:
 
-        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("BEGIN")
 
         old_requests = conn.execute("""
             SELECT *
@@ -338,10 +349,10 @@ def backfill_existing_requests():
                 conn.execute("""
                     UPDATE blood_requests
 
-                    SET assigned_donor_id = ?,
+                    SET assigned_donor_id = %s,
                         status = 'Pending Admin Approval'
 
-                    WHERE id = ?
+                    WHERE id = %s
                     AND assigned_donor_id IS NULL
                 """, (
                     donor["id"],
@@ -355,11 +366,10 @@ def backfill_existing_requests():
 
                     SET status = 'No Matching Donor'
 
-                    WHERE id = ?
+                    WHERE id = %s
                     AND assigned_donor_id IS NULL
                 """, (req["id"],))
 
-        # Standardize older statuses for existing assignments.
         conn.execute("""
             UPDATE blood_requests
 
@@ -374,7 +384,8 @@ def backfill_existing_requests():
 
         conn.commit()
 
-    except Exception:
+    except psycopg2.Error:
+
         conn.rollback()
         raise
 
@@ -442,11 +453,7 @@ def register():
             return "Invalid blood group!"
 
         if not all([
-            full_name,
-            location,
-            phone,
-            email,
-            password
+            full_name, location, phone, email, password
         ]):
             return "Please fill in all fields!"
 
@@ -467,7 +474,7 @@ def register():
                     password
                 )
 
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, (
                 full_name,
                 age,
@@ -480,14 +487,19 @@ def register():
 
             conn.commit()
 
-        except sqlite3.IntegrityError:
+        except errors.UniqueViolation:
 
             conn.rollback()
-            conn.close()
-
             return "This email is already registered!"
 
-        conn.close()
+        except psycopg2.Error:
+
+            conn.rollback()
+            app.logger.exception("Donor registration failed")
+            return "Unable to register. Please try again.", 500
+
+        finally:
+            conn.close()
 
         return redirect(url_for("login"))
 
@@ -512,78 +524,91 @@ def login():
         )
 
         conn = get_db()
-        now = time.time()
 
-        record = conn.execute("""
-            SELECT *
-            FROM login_attempts
-            WHERE email = ?
-        """, (email,)).fetchone()
+        try:
 
-        attempts = record["attempts"] if record else 0
+            now = time.time()
 
-        locked_until = (
-            record["locked_until"] if record else 0
-        )
+            record = conn.execute("""
+                SELECT *
+                FROM login_attempts
+                WHERE email = %s
+            """, (email,)).fetchone()
 
-        if locked_until > now:
+            attempts = record["attempts"] if record else 0
 
-            conn.close()
-
-            return "Too many failed attempts. Try again after 5 minutes."
-
-        if locked_until and locked_until <= now:
-            attempts = 0
-
-        donor = conn.execute("""
-            SELECT *
-            FROM donors
-            WHERE email = ?
-        """, (email,)).fetchone()
-
-        if donor and check_password_hash(
-            donor["password"],
-            password
-        ):
-
-            conn.execute("""
-                DELETE FROM login_attempts
-                WHERE email = ?
-            """, (email,))
-
-            conn.commit()
-            conn.close()
-
-            session.clear()
-            session["donor_id"] = donor["id"]
-
-            return redirect(url_for("dashboard"))
-
-        attempts += 1
-
-        new_lock = now + 300 if attempts >= 5 else 0
-
-        conn.execute("""
-            INSERT INTO login_attempts (
-                email,
-                attempts,
-                locked_until
+            locked_until = (
+                record["locked_until"] if record else 0
             )
 
-            VALUES (?, ?, ?)
+            if locked_until > now:
+                return (
+                    "Too many failed attempts. "
+                    "Try again after 5 minutes."
+                )
 
-            ON CONFLICT(email) DO UPDATE SET
-                attempts = excluded.attempts,
-                locked_until = excluded.locked_until
-        """, (email, attempts, new_lock))
+            if locked_until and locked_until <= now:
+                attempts = 0
 
-        conn.commit()
-        conn.close()
+            donor = conn.execute("""
+                SELECT *
+                FROM donors
+                WHERE email = %s
+            """, (email,)).fetchone()
 
-        if attempts >= 5:
-            return "Too many failed attempts. Try again after 5 minutes."
+            if donor and check_password_hash(
+                donor["password"],
+                password
+            ):
 
-        return "Invalid email or password!"
+                conn.execute("""
+                    DELETE FROM login_attempts
+                    WHERE email = %s
+                """, (email,))
+
+                conn.commit()
+
+                session.clear()
+                session["donor_id"] = donor["id"]
+
+                return redirect(url_for("dashboard"))
+
+            attempts += 1
+
+            new_lock = now + 300 if attempts >= 5 else 0
+
+            conn.execute("""
+                INSERT INTO login_attempts (
+                    email,
+                    attempts,
+                    locked_until
+                )
+
+                VALUES (%s, %s, %s)
+
+                ON CONFLICT(email) DO UPDATE SET
+                    attempts = EXCLUDED.attempts,
+                    locked_until = EXCLUDED.locked_until
+            """, (email, attempts, new_lock))
+
+            conn.commit()
+
+            if attempts >= 5:
+                return (
+                    "Too many failed attempts. "
+                    "Try again after 5 minutes."
+                )
+
+            return "Invalid email or password!"
+
+        except psycopg2.Error:
+
+            conn.rollback()
+            app.logger.exception("Login database error")
+            return "Unable to log in. Please try again.", 500
+
+        finally:
+            conn.close()
 
     return render_template("login.html")
 
@@ -600,13 +625,16 @@ def dashboard():
 
     conn = get_db()
 
-    donor = conn.execute("""
-        SELECT *
-        FROM donors
-        WHERE id = ?
-    """, (session["donor_id"],)).fetchone()
+    try:
 
-    conn.close()
+        donor = conn.execute("""
+            SELECT *
+            FROM donors
+            WHERE id = %s
+        """, (session["donor_id"],)).fetchone()
+
+    finally:
+        conn.close()
 
     if donor is None:
         session.clear()
@@ -658,25 +686,31 @@ def find_donors():
 
             conn = get_db()
 
-            placeholders = ",".join(
-                ["?"] * len(compatible_groups)
-            )
+            try:
 
-            candidates = conn.execute(f"""
-                SELECT
-                    full_name,
-                    blood_group,
-                    location
+                placeholders = ",".join(
+                    ["%s"] * len(compatible_groups)
+                )
 
-                FROM donors
+                candidates = conn.execute(
+                    f"""
+                    SELECT
+                        full_name,
+                        blood_group,
+                        location
 
-                WHERE UPPER(TRIM(blood_group))
-                IN ({placeholders})
+                    FROM donors
 
-                ORDER BY id ASC
-            """, tuple(compatible_groups)).fetchall()
+                    WHERE UPPER(TRIM(blood_group))
+                    IN ({placeholders})
 
-            conn.close()
+                    ORDER BY id ASC
+                    """,
+                    tuple(compatible_groups)
+                ).fetchall()
+
+            finally:
+                conn.close()
 
             donors = sorted(
                 candidates,
@@ -723,11 +757,8 @@ def request_blood():
         ).strip()
 
         if not all([
-            patient_name,
-            blood_group,
-            hospital,
-            location,
-            phone
+            patient_name, blood_group,
+            hospital, location, phone
         ]):
             return "Please fill in all required fields!"
 
@@ -738,7 +769,7 @@ def request_blood():
 
         try:
 
-            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("BEGIN")
 
             donor = find_matching_donor_in_transaction(
                 conn,
@@ -765,7 +796,7 @@ def request_blood():
                     assigned_donor_id
                 )
 
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, (
                 patient_name,
                 blood_group,
@@ -778,14 +809,18 @@ def request_blood():
 
             conn.commit()
 
-        except sqlite3.Error:
+        except psycopg2.Error:
 
             conn.rollback()
+            app.logger.exception("Blood request failed")
+
+            return (
+                "Unable to submit your request. "
+                "Please try again."
+            ), 500
+
+        finally:
             conn.close()
-
-            return "Unable to submit your request. Please try again."
-
-        conn.close()
 
         return render_template(
             "request_result.html",
@@ -840,7 +875,6 @@ def admin_login():
 
 # =====================================================
 # ADMIN DASHBOARD
-# SHOW ALL REQUESTS, INCLUDING UNMATCHED REQUESTS
 # =====================================================
 
 @app.route("/admin-dashboard")
@@ -851,69 +885,73 @@ def admin_dashboard():
 
     conn = get_db()
 
-    requests = conn.execute("""
-        SELECT
-            blood_requests.*,
+    try:
 
-            donors.full_name AS donor_name,
-            donors.blood_group AS donor_blood_group,
-            donors.location AS donor_location,
-            donors.phone AS donor_phone,
-            donors.email AS donor_email
+        requests = conn.execute("""
+            SELECT
+                blood_requests.*,
 
-        FROM blood_requests
+                donors.full_name AS donor_name,
+                donors.blood_group AS donor_blood_group,
+                donors.location AS donor_location,
+                donors.phone AS donor_phone,
+                donors.email AS donor_email
 
-        LEFT JOIN donors
-            ON blood_requests.assigned_donor_id = donors.id
+            FROM blood_requests
 
-        ORDER BY blood_requests.id DESC
-    """).fetchall()
+            LEFT JOIN donors
+                ON blood_requests.assigned_donor_id = donors.id
 
-    total_requests = conn.execute("""
-        SELECT COUNT(*) AS total
-        FROM blood_requests
-    """).fetchone()["total"]
-    total_donors = conn.execute("""
-    SELECT COUNT(*) AS total
-    FROM donors
-""").fetchone()["total"]
+            ORDER BY blood_requests.id DESC
+        """).fetchall()
 
-    pending_count = conn.execute("""
-        SELECT COUNT(*) AS total
-        FROM blood_requests
+        total_requests = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM blood_requests
+        """).fetchone()["total"]
 
-        WHERE LOWER(TRIM(COALESCE(status, '')))
-        IN (
-            'pending',
-            'open',
-            'pending admin approval'
-        )
-    """).fetchone()["total"]
+        total_donors = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM donors
+        """).fetchone()["total"]
 
-    accepted_count = conn.execute("""
-        SELECT COUNT(*) AS total
-        FROM blood_requests
+        pending_count = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM blood_requests
 
-        WHERE LOWER(TRIM(COALESCE(status, '')))
-        = 'accepted'
-    """).fetchone()["total"]
+            WHERE LOWER(TRIM(COALESCE(status, '')))
+            IN (
+                'pending',
+                'open',
+                'pending admin approval'
+            )
+        """).fetchone()["total"]
 
-    rejected_count = conn.execute("""
-        SELECT COUNT(*) AS total
-        FROM blood_requests
+        accepted_count = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM blood_requests
 
-        WHERE LOWER(TRIM(COALESCE(status, '')))
-        = 'rejected'
-    """).fetchone()["total"]
+            WHERE LOWER(TRIM(COALESCE(status, '')))
+            = 'accepted'
+        """).fetchone()["total"]
 
-    unmatched_count = conn.execute("""
-        SELECT COUNT(*) AS total
-        FROM blood_requests
+        rejected_count = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM blood_requests
 
-        WHERE assigned_donor_id IS NULL
-    """).fetchone()["total"]
+            WHERE LOWER(TRIM(COALESCE(status, '')))
+            = 'rejected'
+        """).fetchone()["total"]
 
-    conn.close()
+        unmatched_count = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM blood_requests
+
+            WHERE assigned_donor_id IS NULL
+        """).fetchone()["total"]
+
+    finally:
+        conn.close()
 
     return render_template(
         "admin_dashboard.html",
@@ -944,12 +982,18 @@ def admin_accept(request_id):
 
     try:
 
-        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("BEGIN")
+
+        # Use the same lock as donor allocation.
+        conn.execute(
+            "SELECT pg_advisory_xact_lock(458701)"
+        )
 
         blood_request = conn.execute("""
             SELECT *
             FROM blood_requests
-            WHERE id = ?
+            WHERE id = %s
+            FOR UPDATE
         """, (request_id,)).fetchone()
 
         if blood_request is None:
@@ -968,12 +1012,15 @@ def admin_accept(request_id):
 
         if donor_id is None:
             conn.rollback()
-            return "Cannot accept a request without a matched donor!", 400
+            return (
+                "Cannot accept a request without a matched donor!"
+            ), 400
 
         donor = conn.execute("""
             SELECT *
             FROM donors
-            WHERE id = ?
+            WHERE id = %s
+            FOR UPDATE
         """, (donor_id,)).fetchone()
 
         if donor is None:
@@ -985,12 +1032,17 @@ def admin_accept(request_id):
             []
         )
 
-        if donor["blood_group"].strip().upper() not in compatible_groups:
+        if (
+            donor["blood_group"].strip().upper()
+            not in compatible_groups
+        ):
             conn.rollback()
-            return "The assigned donor's blood group is incompatible!", 400
+            return (
+                "The assigned donor's blood group is incompatible!"
+            ), 400
 
         status_placeholders = ",".join(
-            ["?"] * len(ACTIVE_STATUSES)
+            ["%s"] * len(ACTIVE_STATUSES)
         )
 
         other_reservation = conn.execute(
@@ -998,8 +1050,8 @@ def admin_accept(request_id):
             SELECT id
             FROM blood_requests
 
-            WHERE assigned_donor_id = ?
-            AND id != ?
+            WHERE assigned_donor_id = %s
+            AND id != %s
 
             AND LOWER(TRIM(
                 COALESCE(status, '')
@@ -1019,19 +1071,22 @@ def admin_accept(request_id):
         conn.execute("""
             UPDATE blood_requests
             SET status = 'Accepted'
-            WHERE id = ?
+            WHERE id = %s
         """, (request_id,))
 
         conn.commit()
 
-    except sqlite3.Error:
+    except psycopg2.Error:
 
         conn.rollback()
+        app.logger.exception("Admin accept failed")
+
+        return (
+            "Unable to accept this request. Please try again."
+        ), 500
+
+    finally:
         conn.close()
-
-        return "Unable to accept this request. Please try again.", 500
-
-    conn.close()
 
     return redirect(url_for("admin_dashboard"))
 
@@ -1053,12 +1108,17 @@ def admin_reject(request_id):
 
     try:
 
-        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("BEGIN")
+
+        conn.execute(
+            "SELECT pg_advisory_xact_lock(458701)"
+        )
 
         blood_request = conn.execute("""
             SELECT *
             FROM blood_requests
-            WHERE id = ?
+            WHERE id = %s
+            FOR UPDATE
         """, (request_id,)).fetchone()
 
         if blood_request is None:
@@ -1074,23 +1134,26 @@ def admin_reject(request_id):
             return "This request is not awaiting approval!", 400
 
         # Retain donor ID as historical information.
-        # Rejected requests do not reserve the donor.
+
         conn.execute("""
             UPDATE blood_requests
             SET status = 'Rejected'
-            WHERE id = ?
+            WHERE id = %s
         """, (request_id,))
 
         conn.commit()
 
-    except sqlite3.Error:
+    except psycopg2.Error:
 
         conn.rollback()
+        app.logger.exception("Admin rejection failed")
+
+        return (
+            "Unable to reject this request. Please try again."
+        ), 500
+
+    finally:
         conn.close()
-
-        return "Unable to reject this request. Please try again.", 500
-
-    conn.close()
 
     return redirect(url_for("admin_dashboard"))
 
@@ -1121,6 +1184,6 @@ init_db()
 if __name__ == "__main__":
 
     app.run(
-        debug=True,
+        debug=False,
         use_reloader=False
     )
